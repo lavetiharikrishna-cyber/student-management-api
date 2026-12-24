@@ -31,6 +31,22 @@ const students = [
   }
 ];
 
-exports.seed = function (knex) {
-  return knex("students").insert(students).onConflict("email").ignore();
+exports.seed = async function (knex) {
+  const owner = await knex("users").select("id").orderBy("id").first();
+
+  if (!owner) {
+    throw new Error("Register a user before running the student seed.");
+  }
+
+  const emails = students.map((student) => student.email);
+  const ownedStudents = students.map((student) => ({
+    ...student,
+    user_id: owner.id
+  }));
+
+  await knex("students").insert(ownedStudents).onConflict("email").ignore();
+  await knex("students")
+    .whereIn("email", emails)
+    .whereNull("user_id")
+    .update({ user_id: owner.id });
 };

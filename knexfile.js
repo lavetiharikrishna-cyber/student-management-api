@@ -3,7 +3,11 @@ const path = require("node:path");
 module.exports = {
   client: "better-sqlite3",
   connection: {
-    filename: path.join(__dirname, "database", "students.sqlite")
+    filename: path.join(
+      __dirname,
+      "database",
+      process.env.NODE_ENV === "test" ? "students.test.sqlite" : "students.sqlite"
+    )
   },
   useNullAsDefault: true,
   pool: {

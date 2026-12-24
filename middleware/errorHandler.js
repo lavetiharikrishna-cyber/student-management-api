@@ -39,13 +39,21 @@ function errorHandler(err, req, res, next) {
 
   if (
     (err.code === "SQLITE_CONSTRAINT_UNIQUE" || err.code === "SQLITE_CONSTRAINT") &&
-    typeof err.message === "string" &&
-    err.message.includes("UNIQUE constraint failed: students.email")
+    typeof err.message === "string"
   ) {
-    return res.status(409).json({
-      success: false,
-      message: "A student with this email already exists"
-    });
+    if (err.message.includes("UNIQUE constraint failed: users.email")) {
+      return res.status(409).json({
+        success: false,
+        message: "An account with this email already exists"
+      });
+    }
+
+    if (err.message.includes("UNIQUE constraint failed: students.email")) {
+      return res.status(409).json({
+        success: false,
+        message: "A student with this email already exists"
+      });
+    }
   }
 
   console.error("Unexpected server error:", err);

@@ -1,6 +1,16 @@
 const AppError = require("../utils/AppError");
 const db = require("../database/connection");
 
+const studentColumns = [
+  "id",
+  "name",
+  "email",
+  "course",
+  "age",
+  "created_at",
+  "updated_at"
+];
+
 function parseStudentId(value) {
   const id = Number(value);
   if (!/^\d+$/.test(value) || !Number.isSafeInteger(id) || id < 1) {
@@ -11,7 +21,10 @@ function parseStudentId(value) {
 
 async function getStudents(req, res, next) {
   try {
-    const students = await db("students").select("*").orderBy("id");
+    const students = await db("students")
+      .select(studentColumns)
+      .where({ user_id: req.authenticatedUser.id })
+      .orderBy("id");
     return res.status(200).json({
       success: true,
       message: "Students retrieved successfully",
@@ -25,7 +38,10 @@ async function getStudents(req, res, next) {
 async function getStudentById(req, res, next) {
   try {
     const id = parseStudentId(req.params.id);
-    const student = await db("students").where({ id }).first();
+    const student = await db("students")
+      .select(studentColumns)
+      .where({ id, user_id: req.authenticatedUser.id })
+      .first();
 
     if (!student) {
       throw new AppError("Student not found", 404);
@@ -43,8 +59,15 @@ async function getStudentById(req, res, next) {
 
 async function createStudent(req, res, next) {
   try {
-    const [id] = await db("students").insert(req.validatedBody);
-    const student = await db("students").where({ id }).first();
+    const [id] = await db("students")
+      .insert({
+        ...req.validatedBody,
+        user_id: req.authenticatedUser.id
+      });
+    const student = await db("students")
+      .select(studentColumns)
+      .where({ id, user_id: req.authenticatedUser.id })
+      .first();
 
     return res.status(201).json({
       success: true,
@@ -60,7 +83,7 @@ async function updateStudent(req, res, next) {
   try {
     const id = parseStudentId(req.params.id);
     const updatedCount = await db("students")
-      .where({ id })
+      .where({ id, user_id: req.authenticatedUser.id })
       .update({
         ...req.validatedBody,
         updated_at: db.fn.now()
@@ -70,7 +93,10 @@ async function updateStudent(req, res, next) {
       throw new AppError("Student not found", 404);
     }
 
-    const student = await db("students").where({ id }).first();
+    const student = await db("students")
+      .select(studentColumns)
+      .where({ id, user_id: req.authenticatedUser.id })
+      .first();
     return res.status(200).json({
       success: true,
       message: "Student updated successfully",
@@ -84,13 +110,16 @@ async function updateStudent(req, res, next) {
 async function deleteStudent(req, res, next) {
   try {
     const id = parseStudentId(req.params.id);
-    const student = await db("students").where({ id }).first();
+    const student = await db("students")
+      .select(studentColumns)
+      .where({ id, user_id: req.authenticatedUser.id })
+      .first();
 
     if (!student) {
       throw new AppError("Student not found", 404);
     }
 
-    await db("students").where({ id }).del();
+    await db("students").where({ id, user_id: req.authenticatedUser.id }).del();
     return res.status(200).json({
       success: true,
       message: "Student deleted successfully",

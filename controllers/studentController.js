@@ -1,23 +1,23 @@
 let students = [
   {
     id: 1,
-    name: "Aarav Kumar",
+    name: "Hari krishna",
     age: 20,
-    email: "aarav@example.com",
+    email: "lavetiharikrishna@gmail.com",
     course: "Computer Science"
   },
   {
     id: 2,
-    name: "Diya Sharma",
-    age: 19,
-    email: "diya@example.com",
+    name: "suneetha",
+    age: 23,
+    email: "suneetha@gmail.com",
     course: "Information Technology"
   },
   {
     id: 3,
-    name: "Rohan Patel",
+    name: "harinarayana",
     age: 21,
-    email: "rohan@example.com",
+    email: "harinarayana@gmail.com",
     course: "Business Administration"
   }
 ];

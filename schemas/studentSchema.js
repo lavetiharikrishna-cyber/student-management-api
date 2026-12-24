@@ -11,11 +11,11 @@ const studentSchema = z
       .min(2, "Name must contain at least 2 characters"),
     email: z
       .string({
-        invalid_type_error: "Email must be a string"
+        error: (issue) =>
+          issue.input === undefined ? "Email is required" : "Email must be a string"
       })
       .trim()
-      .email("Invalid email address")
-      .optional(),
+      .email("Invalid email address"),
     course: z
       .string({
         error: (issue) =>

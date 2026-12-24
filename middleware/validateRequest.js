@@ -1,5 +1,3 @@
-const { ZodError } = require("zod");
-
 function validateRequest(schema) {
   return (req, res, next) => {
     const result = schema.safeParse(req.body);

@@ -13,9 +13,9 @@ app.get("/", (req, res) => {
     success: true,
     message: "Welcome to the Student Management API",
     project:
-      "UpStart Interns - Task 01 HTTP Server and Routing, Task 02 Validation and Error Handling",
+      "UpStart Interns - Task 01 HTTP Server and Routing, Task 02 Validation and Error Handling, Task 03 Database Layer with Migrations",
     description:
-      "A REST API built with Node.js and Express. Student data is stored in memory and resets when the server restarts.",
+      "A REST API built with Node.js and Express. Student data is stored persistently in SQLite.",
     endpoints: {
       students: "/api/students",
       courses: "/api/courses"

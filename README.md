@@ -1,239 +1,199 @@
 # Student Management REST API
 
-A beginner-friendly REST API for managing student records and viewing courses. This project implements:
+A Node.js and Express REST API for managing student records. The project keeps its original HTTP routing and Zod validation, and now stores student data in a persistent SQLite database managed by Knex migrations.
 
-- **Task 01:** HTTP server, routing, and basic REST endpoints
-- **Task 02:** Zod schema validation and centralized error handling
+## Completed tasks
 
-Student records are stored in memory and reset whenever the server restarts.
+- **Task 01 - HTTP Server and Routing:** Express server, welcome route, student routes, and course route.
+- **Task 02 - Validation and Error Handling:** Zod request validation, JSON parse errors, a centralized JSON error handler, and safe 404/500 responses.
+- **Task 03 - Database Layer with Migrations:** Knex SQLite connection, schema migration with rollback, repeatable sample seed, and database-backed student CRUD.
 
-## Technologies
+## Technology stack
 
-- Node.js
-- Express.js
-- JavaScript
-- Zod
-- REST and JSON
-- npm
+Node.js 20.17 or newer, Express.js 4, JavaScript, SQLite, Knex.js, Zod 4, and npm.
 
-## Installation
+## Project structure
 
-```powershell
-cd student-management-api
-npm install
+```text
+student-management-api/
+├── controllers/
+│   ├── courseController.js
+│   └── studentController.js
+├── database/
+│   └── connection.js
+├── middleware/
+│   ├── errorHandler.js
+│   └── validateRequest.js
+├── migrations/
+│   └── 20261224000000_create_students_table.js
+├── routes/
+│   ├── courseRoutes.js
+│   └── studentRoutes.js
+├── schemas/
+│   └── studentSchema.js
+├── seeds/
+│   └── students_seed.js
+├── utils/
+│   └── AppError.js
+├── knexfile.js
+├── server.js
+├── package.json
+└── README.md
 ```
 
-## Start the server
+The SQLite database file is created by Knex when migrations run. It is intentionally ignored by Git; migration and seed source files remain tracked.
+
+## Install and run
+
+With Node.js 20.17 or newer installed, run these commands from the project directory:
 
 ```powershell
+npm install
+npm run migrate
+npm run seed
 npm start
 ```
 
-The API runs at `http://localhost:3000`. Use another port if needed:
+The server listens on `http://localhost:3000`. To select another port in PowerShell:
 
 ```powershell
 $env:PORT=4000
 npm start
 ```
 
+Run database setup before starting the API. Student data remains in `database/students.sqlite` across server restarts.
+
+## Database configuration and migrations
+
+`knexfile.js` configures the SQLite driver, the persistent database path, migration/seed folders, and SQLite foreign-key enforcement. The application imports its reusable Knex instance from `database/connection.js`. All student CRUD uses Knex query-builder methods; request values are never concatenated into SQL.
+
+Create/apply any pending migrations:
+
+```powershell
+npm run migrate
+```
+
+Rollback the most recently applied migration batch:
+
+```powershell
+npm run migrate:rollback
+```
+
+Run migrations again after a rollback with `npm run migrate`. **Rollback drops the students table and its records**, so use it only when that data can be discarded.
+
+The students migration creates:
+
+| Column | Type | Constraints |
+| --- | --- | --- |
+| `id` | Integer | Primary key, auto-increment |
+| `name` | String | Required |
+| `email` | String | Required, unique |
+| `course` | String | Required |
+| `age` | Integer | Optional |
+| `created_at` | Timestamp | Required, defaults to current time |
+| `updated_at` | Timestamp | Required, defaults to current time |
+
+No related table currently needs a foreign key. SQLite foreign-key enforcement is enabled on database connections for future relational migrations.
+
+## Seed data
+
+Add the included five example records:
+
+```powershell
+npm run seed
+```
+
+The seed ignores records whose email already exists, so rerunning it does not duplicate its sample students. Seeding requires the migrations to have run first.
+
 ## API endpoints
 
-| Method | Endpoint | Description |
-| --- | --- | --- |
-| GET | `/` | API welcome information |
-| GET | `/api/students` | Get all students |
-| GET | `/api/students/:id` | Get a student by ID |
-| POST | `/api/students` | Create a student |
-| GET | `/api/courses` | Get available courses |
+All responses use JSON with a `success` boolean, a message, and (when applicable) a `data` value.
 
-## Student validation rules
+| Method | Endpoint | Success | Description |
+| --- | --- | --- | --- |
+| GET | `/` | 200 | API welcome information |
+| GET | `/api/students` | 200 | List students |
+| GET | `/api/students/:id` | 200 | Fetch one student |
+| POST | `/api/students` | 201 | Create a student |
+| PUT | `/api/students/:id` | 200 | Replace a student's fields |
+| DELETE | `/api/students/:id` | 200 | Delete a student |
+| GET | `/api/courses` | 200 | List available courses |
 
-The POST body must be a JSON object. Zod validates:
+Create and update require all four fields. Zod requires `name` (trimmed, at least 2 characters), `email` (valid and required), `course` (non-empty), and `age` (integer from 1 through 120); unknown properties are rejected. Duplicate email returns `409`. Invalid JSON or body validation returns `400`. Missing students and routes return `404`. Unexpected errors return a generic `500` message; stack traces are not sent to clients.
 
-- `name`: required string, trimmed, minimum 2 characters
-- `email`: optional string with valid email format
-- `course`: required non-empty trimmed string
-- `age`: required number and integer between 1 and 120
-- Unknown fields are rejected
-
-## Sample valid POST request
+### Example request
 
 ```powershell
 Invoke-RestMethod -Method Post -Uri http://localhost:3000/api/students `
   -ContentType "application/json" `
-  -Body '{"name":"Meera Rao","age":20,"email":"meera@example.com","course":"Data Science"}'
+  -Body '{"name":"Meera Rao","email":"meera.rao@example.com","course":"Data Science","age":20}'
 ```
 
-Successful response:
+Example response:
 
 ```json
 {
   "success": true,
   "message": "Student created successfully",
   "data": {
-    "id": 4,
+    "id": 6,
     "name": "Meera Rao",
+    "email": "meera.rao@example.com",
+    "course": "Data Science",
     "age": 20,
-    "email": "meera@example.com",
-    "course": "Data Science"
+    "created_at": "2026-12-24 15:20:00",
+    "updated_at": "2026-12-24 15:20:00"
   }
 }
 ```
 
-## Sample invalid POST request
+Timestamps and IDs are generated by SQLite and will differ on your machine.
+
+### Example list response
+
+```json
+{
+  "success": true,
+  "message": "Students retrieved successfully",
+  "data": [
+    {
+      "id": 1,
+      "name": "Aarav Sharma",
+      "email": "aarav.sharma@example.com",
+      "course": "Computer Science",
+      "age": 20,
+      "created_at": "2026-12-24 15:20:00",
+      "updated_at": "2026-12-24 15:20:00"
+    }
+  ]
+}
+```
+
+### Update and delete examples
 
 ```powershell
-Invoke-RestMethod -Method Post -Uri http://localhost:3000/api/students `
+Invoke-RestMethod -Method Put -Uri http://localhost:3000/api/students/1 `
   -ContentType "application/json" `
-  -Body '{"name":"","age":"twenty","email":"invalid","course":""}'
+  -Body '{"name":"Aarav Sharma","email":"aarav.sharma@example.com","course":"Data Science","age":21}'
+
+Invoke-RestMethod -Method Delete -Uri http://localhost:3000/api/students/1
 ```
 
-Validation error response:
+## Testing
 
-```json
-{
-  "success": false,
-  "message": "Validation failed",
-  "errors": [
-    {
-      "field": "name",
-      "message": "Name must contain at least 2 characters"
-    },
-    {
-      "field": "email",
-      "message": "Invalid email address"
-    },
-    {
-      "field": "course",
-      "message": "Course must be a non-empty string"
-    },
-    {
-      "field": "age",
-      "message": "Age must be a number"
-    }
-  ]
-}
-```
+The repository does not currently have an automated test framework. To verify the API manually, run migrations and seeds, start the server, then exercise the endpoints with PowerShell `Invoke-RestMethod` or a REST client. Check success cases with the endpoint table and verify these errors:
 
-## Not found and invalid JSON examples
+- Send a POST body with an invalid email or missing required field: `400`.
+- POST an email already stored: `409`.
+- Request, update, or delete an unknown student ID: `404`.
+- Request an unknown route: `404`.
+- Confirm error JSON has no stack trace.
+- Restart the server and GET `/api/students` to confirm records persisted.
 
-Not found response:
+For database lifecycle checks, run `npm run migrate:rollback` and then `npm run migrate`. Remember rollback drops table data. Run `npm run seed` more than once to confirm there are no duplicate sample records.
 
-```json
-{
-  "success": false,
-  "message": "Student not found"
-}
-```
+## Limitations and future improvements
 
-Invalid JSON response:
-
-```json
-{
-  "success": false,
-  "message": "Invalid JSON",
-  "errors": [
-    {
-      "field": "body",
-      "message": "Request body contains invalid JSON"
-    }
-  ]
-}
-```
-
-Internal server errors return only:
-
-```json
-{
-  "success": false,
-  "message": "Internal server error"
-}
-```
-
-API responses never expose stack traces or internal file paths.
-
-## HTTP status codes
-
-| Code | Meaning |
-| --- | --- |
-| `200` | Successful GET request |
-| `201` | Student successfully created |
-| `400` | Validation failed or malformed JSON |
-| `404` | Resource or endpoint not found |
-| `500` | Unexpected server error |
-
-## Testing instructions
-
-Start the server in one terminal:
-
-```powershell
-npm start
-```
-
-Run these checks in another terminal.
-
-### Valid POST
-
-```powershell
-Invoke-RestMethod -Method Post -Uri http://localhost:3000/api/students -ContentType "application/json" -Body '{"name":"Meera Rao","age":20,"email":"meera@example.com","course":"Data Science"}'
-```
-
-### Missing name
-
-```powershell
-try { Invoke-RestMethod -Method Post -Uri http://localhost:3000/api/students -ContentType "application/json" -Body '{"age":20,"course":"Data Science"}' } catch { $_.Exception.Response.StatusCode.value__ }
-```
-
-### Invalid email
-
-```powershell
-try { Invoke-RestMethod -Method Post -Uri http://localhost:3000/api/students -ContentType "application/json" -Body '{"name":"Meera Rao","age":20,"email":"invalid","course":"Data Science"}' } catch { $_.Exception.Response.StatusCode.value__ }
-```
-
-### Invalid age
-
-```powershell
-try { Invoke-RestMethod -Method Post -Uri http://localhost:3000/api/students -ContentType "application/json" -Body '{"name":"Meera Rao","age":"twenty","course":"Data Science"}' } catch { $_.Exception.Response.StatusCode.value__ }
-```
-
-### Empty body
-
-```powershell
-try { Invoke-RestMethod -Method Post -Uri http://localhost:3000/api/students -ContentType "application/json" -Body '{}' } catch { $_.Exception.Response.StatusCode.value__ }
-```
-
-### Invalid JSON
-
-```powershell
-try { Invoke-RestMethod -Method Post -Uri http://localhost:3000/api/students -ContentType "application/json" -Body '{invalid' } catch { $_.Exception.Response.StatusCode.value__ }
-```
-
-### Not found and unknown endpoint
-
-```powershell
-try { Invoke-RestMethod http://localhost:3000/api/students/999 } catch { $_.Exception.Response.StatusCode.value__ }
-try { Invoke-RestMethod http://localhost:3000/not-a-route } catch { $_.Exception.Response.StatusCode.value__ }
-```
-
-## Project structure
-
-```text
-student-management-api/
-├── server.js
-├── package.json
-├── routes/
-│   ├── studentRoutes.js
-│   └── courseRoutes.js
-├── controllers/
-│   ├── studentController.js
-│   └── courseController.js
-├── middleware/
-│   ├── errorHandler.js
-│   └── validateRequest.js
-├── schemas/
-│   └── studentSchema.js
-├── utils/
-│   └── AppError.js
-├── README.md
-└── .gitignore
-```
+- Course choices are currently served from a static in-memory list.
+- Pagination, filtering, authentication, and automated integration tests are not included.
+- SQLite is suitable for this learning project; a larger multi-user deployment may benefit from a server database.

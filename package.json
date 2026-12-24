@@ -3,8 +3,14 @@
   "version": "1.0.0",
   "description": "A beginner-friendly Student Management REST API with Zod validation and centralized error handling.",
   "main": "server.js",
+  "engines": {
+    "node": ">=20.17.0"
+  },
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "migrate": "knex migrate:latest",
+    "migrate:rollback": "knex migrate:rollback",
+    "seed": "knex seed:run"
   },
   "keywords": [
     "nodejs",
@@ -15,7 +21,9 @@
   "author": "",
   "license": "MIT",
   "dependencies": {
+    "better-sqlite3": "^12.11.1",
     "express": "^4.21.2",
+    "knex": "^3.1.0",
     "zod": "^4.6.7"
   }
 }

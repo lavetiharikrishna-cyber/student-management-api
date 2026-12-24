@@ -1,0 +1,20 @@
+{
+  "name": "student-management-api",
+  "version": "1.0.0",
+  "description": "A beginner-friendly Student Management REST API built with Node.js and Express.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "keywords": [
+    "nodejs",
+    "express",
+    "rest-api",
+    "students"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}

@@ -1,135 +1,70 @@
 # Student Management REST API
 
-A beginner-friendly REST API for managing sample student records and viewing available courses. It is built with Node.js and Express.js for UpStart Interns Task 01: HTTP Server and Routing.
+A beginner-friendly REST API for managing student records and viewing courses. This project implements:
 
-> **In-memory storage:** Student records are stored in the server process, not in a database. Any students added through the API are lost when the server restarts.
+- **Task 01:** HTTP server, routing, and basic REST endpoints
+- **Task 02:** Zod schema validation and centralized error handling
+
+Student records are stored in memory and reset whenever the server restarts.
 
 ## Technologies
 
 - Node.js
 - Express.js
 - JavaScript
+- Zod
 - REST and JSON
 - npm
 
-## Project structure
-
-```text
-student-management-api/
-├── server.js
-├── package.json
-├── package-lock.json
-├── routes/
-│   ├── studentRoutes.js
-│   └── courseRoutes.js
-├── controllers/
-│   ├── studentController.js
-│   └── courseController.js
-├── middleware/
-│   └── errorHandler.js
-├── README.md
-└── .gitignore
-```
-
 ## Installation
 
-Install Node.js (which includes npm), open a terminal in this project folder, and install the dependencies:
-
-```bash
+```powershell
+cd student-management-api
 npm install
 ```
 
-## Run the server
+## Start the server
 
-```bash
+```powershell
 npm start
 ```
 
-The API listens at `http://localhost:3000` by default. To use a different port, set the `PORT` environment variable before starting the server.
+The API runs at `http://localhost:3000`. Use another port if needed:
+
+```powershell
+$env:PORT=4000
+npm start
+```
 
 ## API endpoints
 
-All responses use JSON. Successful responses have `success: true`, a `message`, and (where applicable) `data`. Errors have `success: false` and a `message`; validation errors also include an `errors` array.
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| GET | `/` | API welcome information |
+| GET | `/api/students` | Get all students |
+| GET | `/api/students/:id` | Get a student by ID |
+| POST | `/api/students` | Create a student |
+| GET | `/api/courses` | Get available courses |
 
-### `GET /`
+## Student validation rules
 
-Returns a welcome message, project description, and endpoint links.
+The POST body must be a JSON object. Zod validates:
 
-Example response:
+- `name`: required string, trimmed, minimum 2 characters
+- `email`: optional string with valid email format
+- `course`: required non-empty trimmed string
+- `age`: required number and integer between 1 and 120
+- Unknown fields are rejected
 
-```json
-{
-  "success": true,
-  "message": "Welcome to the Student Management API",
-  "project": "UpStart Interns - Task 01: HTTP Server and Routing",
-  "description": "A REST API built with Node.js and Express. Student data is stored in memory and resets when the server restarts.",
-  "endpoints": {
-    "students": "/api/students",
-    "courses": "/api/courses"
-  }
-}
+## Sample valid POST request
+
+```powershell
+Invoke-RestMethod -Method Post -Uri http://localhost:3000/api/students `
+  -ContentType "application/json" `
+  -Body '{"name":"Meera Rao","age":20,"email":"meera@example.com","course":"Data Science"}'
 ```
 
-### `GET /api/students`
-
-Returns all students.
-
-Example response:
-
-```json
-{
-  "success": true,
-  "message": "Students retrieved successfully",
-  "data": [
-    {
-      "id": 1,
-      "name": "Aarav Kumar",
-      "age": 20,
-      "email": "aarav@example.com",
-      "course": "Computer Science"
-    }
-  ]
-}
-```
-
-### `GET /api/students/:id`
-
-Returns one student by numeric ID. For example, request `/api/students/1`.
-
-Example response:
-
-```json
-{
-  "success": true,
-  "message": "Student retrieved successfully",
-  "data": {
-    "id": 1,
-    "name": "Aarav Kumar",
-    "age": 20,
-    "email": "aarav@example.com",
-    "course": "Computer Science"
-  }
-}
-```
-
-An unknown or non-numeric ID returns `404 Not Found`.
-
-### `POST /api/students`
-
-Adds a student. Send `Content-Type: application/json`. `name` and `course` must be non-empty strings, `age` must be an integer from 1 through 120, and `email` is optional but must be a valid email address when supplied.
-
-Example request body:
-
-```json
-{
-  "name": "Meera Rao",
-  "age": 20,
-  "email": "meera@example.com",
-  "course": "Data Science"
-}
-```
-
-Example response (`201 Created`):
+Successful response:
 
 ```json
 {
@@ -145,85 +80,160 @@ Example response (`201 Created`):
 }
 ```
 
-Example invalid request:
+## Sample invalid POST request
 
-```json
-{
-  "name": "",
-  "age": "twenty",
-  "course": ""
-}
+```powershell
+Invoke-RestMethod -Method Post -Uri http://localhost:3000/api/students `
+  -ContentType "application/json" `
+  -Body '{"name":"","age":"twenty","email":"invalid","course":""}'
 ```
 
-Invalid student data returns `400 Bad Request` with an `errors` array. Malformed JSON also returns `400 Bad Request`.
-
-### `GET /api/courses`
-
-Returns the list of available courses.
-
-Example response:
+Validation error response:
 
 ```json
 {
-  "success": true,
-  "message": "Courses retrieved successfully",
-  "data": [
+  "success": false,
+  "message": "Validation failed",
+  "errors": [
     {
-      "id": 1,
-      "name": "Computer Science",
-      "description": "Programming, algorithms, and computer systems."
+      "field": "name",
+      "message": "Name must contain at least 2 characters"
+    },
+    {
+      "field": "email",
+      "message": "Invalid email address"
+    },
+    {
+      "field": "course",
+      "message": "Course must be a non-empty string"
+    },
+    {
+      "field": "age",
+      "message": "Age must be a number"
     }
   ]
 }
 ```
 
-### Unknown routes
+## Not found and invalid JSON examples
 
-Any unmatched URL returns `404 Not Found` in the same JSON error format.
+Not found response:
+
+```json
+{
+  "success": false,
+  "message": "Student not found"
+}
+```
+
+Invalid JSON response:
+
+```json
+{
+  "success": false,
+  "message": "Invalid JSON",
+  "errors": [
+    {
+      "field": "body",
+      "message": "Request body contains invalid JSON"
+    }
+  ]
+}
+```
+
+Internal server errors return only:
+
+```json
+{
+  "success": false,
+  "message": "Internal server error"
+}
+```
+
+API responses never expose stack traces or internal file paths.
 
 ## HTTP status codes
 
-| Code | Meaning | Used for |
-| --- | --- | --- |
-| `200` | OK | Successful GET requests |
-| `201` | Created | Student successfully added |
-| `400` | Bad Request | Invalid student fields or malformed JSON |
-| `404` | Not Found | Unknown route or student ID |
-| `500` | Internal Server Error | Unexpected server-side error |
+| Code | Meaning |
+| --- | --- |
+| `200` | Successful GET request |
+| `201` | Student successfully created |
+| `400` | Validation failed or malformed JSON |
+| `404` | Resource or endpoint not found |
+| `500` | Unexpected server error |
 
-## Testing
+## Testing instructions
 
-Start the server in one terminal with `npm start`, then run these examples in another terminal. They use Windows PowerShell's `Invoke-RestMethod`; the same URLs can also be tested in Postman or another API client.
+Start the server in one terminal:
 
 ```powershell
-Invoke-RestMethod http://localhost:3000/
-Invoke-RestMethod http://localhost:3000/api/students
-Invoke-RestMethod http://localhost:3000/api/students/1
-Invoke-RestMethod http://localhost:3000/api/courses
+npm start
+```
+
+Run these checks in another terminal.
+
+### Valid POST
+
+```powershell
 Invoke-RestMethod -Method Post -Uri http://localhost:3000/api/students -ContentType "application/json" -Body '{"name":"Meera Rao","age":20,"email":"meera@example.com","course":"Data Science"}'
 ```
 
-Check error cases and confirm the HTTP status code as well as the JSON response:
+### Missing name
+
+```powershell
+try { Invoke-RestMethod -Method Post -Uri http://localhost:3000/api/students -ContentType "application/json" -Body '{"age":20,"course":"Data Science"}' } catch { $_.Exception.Response.StatusCode.value__ }
+```
+
+### Invalid email
+
+```powershell
+try { Invoke-RestMethod -Method Post -Uri http://localhost:3000/api/students -ContentType "application/json" -Body '{"name":"Meera Rao","age":20,"email":"invalid","course":"Data Science"}' } catch { $_.Exception.Response.StatusCode.value__ }
+```
+
+### Invalid age
+
+```powershell
+try { Invoke-RestMethod -Method Post -Uri http://localhost:3000/api/students -ContentType "application/json" -Body '{"name":"Meera Rao","age":"twenty","course":"Data Science"}' } catch { $_.Exception.Response.StatusCode.value__ }
+```
+
+### Empty body
+
+```powershell
+try { Invoke-RestMethod -Method Post -Uri http://localhost:3000/api/students -ContentType "application/json" -Body '{}' } catch { $_.Exception.Response.StatusCode.value__ }
+```
+
+### Invalid JSON
+
+```powershell
+try { Invoke-RestMethod -Method Post -Uri http://localhost:3000/api/students -ContentType "application/json" -Body '{invalid' } catch { $_.Exception.Response.StatusCode.value__ }
+```
+
+### Not found and unknown endpoint
 
 ```powershell
 try { Invoke-RestMethod http://localhost:3000/api/students/999 } catch { $_.Exception.Response.StatusCode.value__ }
-try { Invoke-RestMethod -Method Post -Uri http://localhost:3000/api/students -ContentType "application/json" -Body '{"name":"","age":"twenty","course":""}' } catch { $_.Exception.Response.StatusCode.value__ }
 try { Invoke-RestMethod http://localhost:3000/not-a-route } catch { $_.Exception.Response.StatusCode.value__ }
 ```
 
-Expected status codes for those error cases are `404`, `400`, and `404`, respectively.
+## Project structure
 
-## Limitations and future improvements
-
-- Records exist only in memory and reset on restart.
-- There is no database, authentication, or authorization.
-- This learning project does not include automated tests or production deployment configuration.
-- Possible next steps are adding automated route tests, persistent database storage, pagination, and authentication if the project requirements grow.
-
-## Beginner explanation (Telugu + English)
-
-ఈ project లో Node.js runtime మీద Express.js ఉపయోగించి HTTP server తయారు చేశాం. `server.js` request వస్తే ఏ route కి పంపాలో నిర్ణయిస్తుంది. `routes/` URLలను controller functions తో కలుపుతుంది. `controllers/` data చదవడం లేదా కొత్త student జోడించడం చేస్తుంది. `express.json()` JSON request body ని JavaScript object గా చదువుతుంది. తప్పు input కి `400`, లేని student/route కి `404`, unexpected server error కి centralized middleware `500` response ఇస్తుంది.
-
-Student data ప్రస్తుతం memory లో మాత్రమే ఉంటుంది; server restart చేస్తే కొత్తగా POST చేసిన records పోతాయి. Database ఈ project లో ఉద్దేశపూర్వకంగా చేర్చలేదు.
-
-Frontend application ఈ API తో HTTP requests ద్వారా communicate చేయగలదు. ఉదాహరణకు browser code `fetch("http://localhost:3000/api/students")` తో students తెచ్చుకుని, POST request లో `Content-Type: application/json` మరియు `JSON.stringify(student)` పంపవచ్చు. API JSON response ఇస్తుంది; frontend దాన్ని `response.json()` తో చదివి UI లో చూపిస్తుంది. వేరే origin లో ఉన్న frontend ను కలపాలంటే భవిష్యత్తులో CORS configuration కూడా జోడించాలి.
+```text
+student-management-api/
+├── server.js
+├── package.json
+├── routes/
+│   ├── studentRoutes.js
+│   └── courseRoutes.js
+├── controllers/
+│   ├── studentController.js
+│   └── courseController.js
+├── middleware/
+│   ├── errorHandler.js
+│   └── validateRequest.js
+├── schemas/
+│   └── studentSchema.js
+├── utils/
+│   └── AppError.js
+├── README.md
+└── .gitignore
+```

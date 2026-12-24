@@ -4,11 +4,13 @@ const {
   getStudentById,
   createStudent
 } = require("../controllers/studentController");
+const validateRequest = require("../middleware/validateRequest");
+const studentSchema = require("../schemas/studentSchema");
 
 const router = express.Router();
 
 router.get("/", getStudents);
 router.get("/:id", getStudentById);
-router.post("/", createStudent);
+router.post("/", validateRequest(studentSchema), createStudent);
 
 module.exports = router;

@@ -12,7 +12,8 @@ app.get("/", (req, res) => {
   res.status(200).json({
     success: true,
     message: "Welcome to the Student Management API",
-    project: "UpStart Interns - Task 01: HTTP Server and Routing",
+    project:
+      "UpStart Interns - Task 01 HTTP Server and Routing, Task 02 Validation and Error Handling",
     description:
       "A REST API built with Node.js and Express. Student data is stored in memory and resets when the server restarts.",
     endpoints: {
@@ -25,15 +26,17 @@ app.get("/", (req, res) => {
 app.use("/api/students", studentRoutes);
 app.use("/api/courses", courseRoutes);
 
-app.use((req, res) => {
-  res.status(404).json({
-    success: false,
-    message: `Route not found: ${req.method} ${req.originalUrl}`
-  });
+app.use((req, res, next) => {
+  const AppError = require("./utils/AppError");
+  next(new AppError("Route not found", 404));
 });
 
 app.use(errorHandler);
 
-app.listen(PORT, () => {
-  console.log(`Student Management API is running at http://localhost:${PORT}`);
-});
+if (require.main === module) {
+  app.listen(PORT, () => {
+    console.log(`Student Management API is running at http://localhost:${PORT}`);
+  });
+}
+
+module.exports = app;

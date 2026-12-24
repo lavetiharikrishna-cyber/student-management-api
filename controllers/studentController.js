@@ -1,3 +1,5 @@
+const AppError = require("../utils/AppError");
+
 let students = [
   {
     id: 1,
@@ -35,10 +37,7 @@ function getStudentById(req, res) {
   const student = students.find((item) => item.id === id);
 
   if (!Number.isInteger(id) || !student) {
-    return res.status(404).json({
-      success: false,
-      message: `Student with ID "${req.params.id}" was not found`
-    });
+    throw new AppError("Student not found", 404);
   }
 
   return res.status(200).json({
@@ -49,48 +48,7 @@ function getStudentById(req, res) {
 }
 
 function createStudent(req, res) {
-  if (
-    req.body === null ||
-    typeof req.body !== "object" ||
-    Array.isArray(req.body)
-  ) {
-    return res.status(400).json({
-      success: false,
-      message: "Student data must be a JSON object",
-      errors: ["request body must be a JSON object"]
-    });
-  }
-
-  const { name, age, email, course } = req.body;
-  const errors = [];
-
-  if (typeof name !== "string" || name.trim().length === 0) {
-    errors.push("name must be a non-empty string");
-  }
-
-  if (!Number.isInteger(age) || age < 1 || age > 120) {
-    errors.push("age must be an integer between 1 and 120");
-  }
-
-  if (typeof course !== "string" || course.trim().length === 0) {
-    errors.push("course must be a non-empty string");
-  }
-
-  if (
-    email !== undefined &&
-    (typeof email !== "string" ||
-      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()))
-  ) {
-    errors.push("email must be a valid email address when provided");
-  }
-
-  if (errors.length > 0) {
-    return res.status(400).json({
-      success: false,
-      message: "Student data is invalid",
-      errors
-    });
-  }
+  const { name, age, email, course } = req.validatedBody;
 
   const student = {
     id: students.reduce((highestId, item) => Math.max(highestId, item.id), 0) + 1,
